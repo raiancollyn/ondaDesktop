@@ -1983,7 +1983,14 @@ function createMainWindow() {
     });
 
     const sessionRef = mainWindow.webContents.session;
-    sessionRef.setPermissionRequestHandler((_webContents, permission, callback) => {
+    sessionRef.setPermissionRequestHandler((webContents, permission, callback) => {
+        // Only the Onda site may use the camera, the microphone and the screen.
+        const requestingUrl = webContents?.getURL?.() ?? "";
+        if (!isSameSite(requestingUrl)) {
+            callback(false);
+            return;
+        }
+
         if (permission === "media" || permission === "display-capture" || permission === "fullscreen") {
             callback(true);
             return;

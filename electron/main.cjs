@@ -518,7 +518,7 @@ async function openCapturePicker() {
                 preload: path.join(__dirname, "picker-preload.cjs"),
                 contextIsolation: true,
                 nodeIntegration: false,
-                sandbox: false
+                sandbox: true
             }
         });
 
@@ -1203,7 +1203,7 @@ function ensurePipWindow(options = {}) {
             preload: path.join(__dirname, "pip-preload.cjs"),
             contextIsolation: true,
             nodeIntegration: false,
-            sandbox: false,
+            sandbox: true,
             backgroundThrottling: false
         }
     });
@@ -1844,10 +1844,12 @@ function createMainWindow() {
         title: "Onda",
         backgroundColor: "#0c1916",
         webPreferences: {
-            preload: path.join(__dirname, "preload.cjs"),
+            // O preload roda em sandbox: o desktop-ui.cjs é embutido por
+            // scripts/build-preloads.cjs (require local não existe no sandbox).
+            preload: path.join(__dirname, "preload.bundle.cjs"),
             contextIsolation: true,
             nodeIntegration: false,
-            sandbox: false,
+            sandbox: true,
             backgroundThrottling: false
         }
     });
@@ -1948,6 +1950,10 @@ function createMainWindow() {
             event.preventDefault();
             shell.openExternal(url);
         }
+    });
+
+    mainWindow.webContents.on("preload-error", (_event, preloadPath, error) => {
+        console.error("Falha ao carregar o preload:", preloadPath, error);
     });
 
     mainWindow.webContents.on("did-fail-load", async (_event, errorCode, description, _url, isMainFrame) => {

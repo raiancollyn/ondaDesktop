@@ -8,3 +8,6 @@ native/**/obj/
 .scratch/
 *.log
 .DS_Store
+
+# Gerado por scripts/build-preloads.cjs
+electron/preload.bundle.cjs

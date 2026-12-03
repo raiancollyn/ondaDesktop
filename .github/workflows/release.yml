@@ -137,4 +137,16 @@ jobs:
           }
 
           gh release edit $tag --draft=false --prerelease=false
+
+          # Aviso sobre o instalador ainda não assinado (idempotente).
+          $note = "> **Aviso do Windows:** o instalador ainda não tem assinatura de código. Se aparecer ""Editor desconhecido"", clique em **Mais informações → Executar assim mesmo**. A assinatura está planejada para uma versão futura."
+          $body = gh release view $tag --json body -q .body
+          if ($body -notmatch "Aviso do Windows") {
+            $updated = if ([string]::IsNullOrWhiteSpace($body)) { $note } else { "$body`n`n$note" }
+            gh api -X PATCH "repos/raiancollyn/ondaDesktop/releases/tags/$tag" -f body="$updated" | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              throw "Falha ao adicionar o aviso do Windows na release $tag."
+            }
+          }
+
           gh release view $tag

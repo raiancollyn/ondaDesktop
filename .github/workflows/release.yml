@@ -94,6 +94,14 @@ jobs:
           }
           Get-ChildItem release | Select-Object Name, Length
 
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem release -Filter "Onda-Setup-*.exe" | Select-Object -First 1
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Set-Content -Path "release/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "release/SHA256SUMS.txt"
+
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -103,6 +111,7 @@ jobs:
             release/*.exe
             release/latest.yml
             release/*.blockmap
+            release/SHA256SUMS.txt
 
       - name: Publish GitHub release
         shell: pwsh
@@ -114,6 +123,7 @@ jobs:
           $files += Get-ChildItem release -Filter "*.exe" | Select-Object -ExpandProperty FullName
           $files += Get-ChildItem release -Filter "latest.yml" | Select-Object -ExpandProperty FullName
           $files += Get-ChildItem release -Filter "*.blockmap" | Select-Object -ExpandProperty FullName
+          $files += Get-ChildItem release -Filter "SHA256SUMS.txt" | Select-Object -ExpandProperty FullName
 
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {

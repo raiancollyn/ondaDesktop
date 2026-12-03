@@ -44,7 +44,40 @@ jobs:
         run: npm run native:publish
 
       - name: Build installer
+        env:
+          # Vazios = build sem assinatura. Preenchidos = electron-builder assina.
+          CSC_LINK: ${{ secrets.WINDOWS_CERT_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: npx electron-builder --win nsis --publish never
+
+      - name: Verify installer signature
+        shell: pwsh
+        env:
+          # Secrets não podem ser usados em `if:`; a checagem é feita no script.
+          CSC_LINK: ${{ secrets.WINDOWS_CERT_CSC_LINK }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Write-Output "Sem certificado configurado: o instalador será publicado sem assinatura."
+            exit 0
+          }
+
+          $targets = @(
+            (Get-ChildItem release -Filter "Onda-Setup-*.exe" | Select-Object -First 1).FullName,
+            "release/win-unpacked/Onda.exe"
+          )
+
+          foreach ($target in $targets) {
+            if (-not (Test-Path $target)) {
+              throw "Arquivo não encontrado para verificar assinatura: $target"
+            }
+
+            $signature = Get-AuthenticodeSignature $target
+            Write-Output "$target -> $($signature.Status) | $($signature.SignerCertificate.Subject)"
+
+            if ($signature.Status -ne "Valid") {
+              throw "Assinatura inválida em $target : $($signature.Status) - $($signature.StatusMessage)"
+            }
+          }
 
       - name: Verify generated release files
         shell: pwsh

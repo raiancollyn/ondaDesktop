@@ -269,6 +269,57 @@ Ele gera `release/Onda-Setup-0.1.0.zip` com `instalar.cmd` e `install.ps1`; o
 resultado é equivalente ao instalador, mas sem entrada em Aplicativos
 instalados/desinstalador automático.
 
+### Assinatura do instalador
+
+Sem assinatura, o Windows mostra **"Editor desconhecido"** no SmartScreen e o
+usuário precisa clicar em "Mais informações → Executar assim mesmo". Para sair
+disso é necessário um certificado de **code signing** confiável — não existe
+alternativa gratuita: um certificado autoassinado continua aparecendo como
+editor desconhecido no computador dos outros.
+
+Opções, da mais simples à mais completa:
+
+| Opção | Observações |
+| --- | --- |
+| **Azure Trusted Signing** | Assinatura em nuvem, indicada para CI. Exige validação de identidade da Microsoft e uma conta Azure. Custo mensal baixo. |
+| **Certificado OV em `.pfx`** | Pode ficar no GitHub Actions como secret (base64 + senha). Validade de 1–3 anos, custo anual. |
+| **Certificado EV em token USB** | Não funciona direto no CI; exige serviço de assinatura em nuvem do emissor (DigiCert KeyLocker, SSL.com eSigner). |
+
+O `electron-builder` já assina quando as variáveis abaixo existem:
+
+```text
+CSC_LINK            base64 do .pfx (ou um caminho para o arquivo)
+CSC_KEY_PASSWORD    senha do .pfx
+```
+
+Configuração no GitHub (**Settings → Secrets and variables → Actions**):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("onda-codesign.pfx")) | Set-Clipboard
+```
+
+- `WINDOWS_CERT_CSC_LINK` — conteúdo do base64
+- `WINDOWS_CERT_PASSWORD` — senha do `.pfx`
+
+O workflow `release.yml` passa esses dois secrets para o `electron-builder`
+como `CSC_LINK`/`CSC_KEY_PASSWORD`. **Sem os secrets o build continua
+funcionando**, apenas gera o instalador sem assinatura. Com os secrets, o job
+falha se o `Get-AuthenticodeSignature` não devolver `Valid`, em vez de publicar
+um instalador mal assinado.
+
+Depois de assinar, vale definir `win.publisherName` no `package.json` com o
+nome exato do certificado: é o que o `electron-updater` usa para validar a
+assinatura dos pacotes de atualização.
+
+> O SmartScreen ainda pode avisar nas primeiras semanas: a reputação é
+> construída pelo volume de instalações do mesmo binário assinado. Ela não é
+> transferida entre versões diferentes.
+
+Para Azure Trusted Signing, o `electron-builder` 26 aceita `win.azureSignOptions`
+(`publisherName`, `endpoint`, `certificateProfileName`, `codeSigningAccountName`)
+com as credenciais do Entra ID em `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` e
+`AZURE_CLIENT_SECRET` chegando por variável de ambiente.
+
 ## Auto-update
 
 O app usa `electron-updater` com releases do GitHub.

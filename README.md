@@ -281,11 +281,14 @@ Opções, da mais simples à mais completa:
 
 | Opção | Observações |
 | --- | --- |
-| **Azure Trusted Signing** | Assinatura em nuvem, indicada para CI. Exige validação de identidade da Microsoft e uma conta Azure. Custo mensal baixo. |
-| **Certificado OV em `.pfx`** | Pode ficar no GitHub Actions como secret (base64 + senha). Validade de 1–3 anos, custo anual. |
-| **Certificado EV em token USB** | Não funciona direto no CI; exige serviço de assinatura em nuvem do emissor (DigiCert KeyLocker, SSL.com eSigner). |
+| **Azure Artifact Signing** (ex-Trusted Signing) | US$ 9,99/mês por 5.000 assinaturas. Exige assinatura Azure **paga** e validação de identidade. Público-alvo: organizações nos EUA, Canadá, UE, Reino Unido, Austrália, Nova Zelândia, Japão, Coreia do Sul, Singapura, Suíça, Noruega e Israel; **indivíduos apenas EUA e Canadá**. Fora dessas regiões, use um certificado OV. |
+| **OV em nuvem** (SSL.com eSigner, DigiCert KeyLocker, Sectigo) | Assinatura remota com CLI/API própria, sem `.pfx`. É o caminho prático para CI quando o Azure não está disponível. Integra pelo hook `win.signtoolOptions.sign`. |
+| **OV em token USB** | Mais barato, mas o token físico não funciona em runner hospedado do GitHub: assine localmente ou use um runner próprio. |
+| **EV** | Não compensa só pelo SmartScreen: desde 2024 o Windows trata OV e EV pelo mesmo processo de reputação. Só faz sentido se um cliente ou marketplace exigir. |
 
-O `electron-builder` já assina quando as variáveis abaixo existem:
+Desde junho de 2023 as CAs **não entregam mais `.pfx` exportável** para code signing: a chave precisa ficar em token/HSM ou no serviço de assinatura em nuvem. Por isso o `CSC_LINK` abaixo só se aplica a certificados legados ou de teste.
+
+O `electron-builder` assina sozinho quando as variáveis abaixo existem (certificado `.pfx` legado):
 
 ```text
 CSC_LINK            base64 do .pfx (ou um caminho para o arquivo)

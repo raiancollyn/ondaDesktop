@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld("ondaDesktop", Object.freeze({
         ipcRenderer.on("onda:pip:closed", listener);
         return () => ipcRenderer.removeListener("onda:pip:closed", listener);
     },
+    onWindowMinimized: (callback) => {
+        const listener = (_event, minimized) => callback(Boolean(minimized));
+        ipcRenderer.on("onda:window:minimized", listener);
+        return () => ipcRenderer.removeListener("onda:window:minimized", listener);
+    },
     openCapturePicker: () => ipcRenderer.invoke("onda:open-picker"),
     listProcesses: () => ipcRenderer.invoke("onda:list-processes"),
     getCaptureSelection: () => ipcRenderer.invoke("onda:capture-selection"),

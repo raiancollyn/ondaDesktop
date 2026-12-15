@@ -1882,6 +1882,19 @@ function createMainWindow() {
         }
     });
 
+    // A janela principal não tem backgroundThrottling, então o site não
+    // recebe visibilitychange ao minimizar. Avisa o renderer para pausar os
+    // vídeos do palco enquanto a janela está escondida.
+    const notifyWindowMinimized = (minimized) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send("onda:window:minimized", minimized);
+        }
+    };
+    mainWindow.on("minimize", () => notifyWindowMinimized(true));
+    mainWindow.on("restore", () => notifyWindowMinimized(false));
+    mainWindow.on("hide", () => notifyWindowMinimized(true));
+    mainWindow.on("show", () => notifyWindowMinimized(false));
+
     mainWindow.on("unmaximize", () => {
         if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send("onda:window:maximized", false);

@@ -1850,7 +1850,10 @@ function createMainWindow() {
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
-            backgroundThrottling: false
+            backgroundThrottling: false,
+            // Habilita o visualizador de PDF nativo do Chromium dentro do app
+            // (usado pela previa de anexos PDF do chat).
+            plugins: true
         }
     });
 
